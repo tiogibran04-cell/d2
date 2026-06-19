@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tio Gibran | Ninja Cat Protocol</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Share Tech Mono', monospace; }
+body { background-color: #050505; color: #00ff41; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background-image: radial-gradient(circle at 50% 50%, #0a190f 0%, #050505 100%); }
+.terminal-container { width: 95%; max-width: 800px; background: rgba(0, 10, 0, 0.8); border: 1px solid #00ff41; box-shadow: 0 0 20px rgba(0, 255, 65, 0.2), inset 0 0 15px rgba(0, 255, 65, 0.1); border-radius: 5px; padding: 30px; position: relative; }
+.terminal-container::before { content: "TIO_GIBRAN_SYS_v2.4"; position: absolute; top: -10px; left: 20px; background: #050505; padding: 0 10px; font-size: 0.9rem; color: #00ff41; letter-spacing: 2px; }
+.glitch-header { font-size: 2.5rem; text-transform: uppercase; margin-bottom: 5px; text-shadow: 2px 2px 0px #ff003c; position: relative; }
+.status-bar { font-size: 0.9rem; color: #64748b; margin-bottom: 30px; border-bottom: 1px dashed #00ff41; padding-bottom: 10px; display: flex; justify-content: space-between; }
+.main-display { min-height: 120px; border-left: 3px solid #00ff41; padding-left: 20px; margin-bottom: 20px; position: relative; }
+.fact-output { font-size: 1.3rem; line-height: 1.5; color: #e2e8f0; }
+.cursor { display: inline-block; width: 10px; height: 1.2rem; background-color: #00ff41; animation: blink 1s step-end infinite; vertical-align: middle; margin-left: 5px; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+.meta-data { margin-top: 15px; font-size: 0.85rem; color: #ff003c; }
+.btn-hack { background: transparent; color: #00ff41; border: 1px solid #00ff41; padding: 12px 25px; font-size: 1.1rem; cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: all 0.2s; position: relative; overflow: hidden; display: block; width: 100%; margin-bottom: 30px; }
+.btn-hack:hover { background: #00ff41; color: #050505; box-shadow: 0 0 15px #00ff41; }
+.btn-hack:disabled { border-color: #333; color: #333; cursor: not-allowed; background: transparent; box-shadow: none; }
+.history-panel { border-top: 1px solid rgba(0, 255, 65, 0.3); padding-top: 20px; }
+.history-title { font-size: 1rem; color: #00ff41; margin-bottom: 15px; }
+.history-list { list-style: none; max-height: 150px; overflow-y: auto; padding-right: 10px; }
+.history-list::-webkit-scrollbar { width: 5px; }
+.history-list::-webkit-scrollbar-thumb { background: #00ff41; }
+.history-item { font-size: 0.85rem; color: #64748b; margin-bottom: 10px; padding-left: 10px; border-left: 1px solid #64748b; line-height: 1.4; transition: color 0.3s; }
+.history-item:hover { color: #e2e8f0; border-color: #00ff41; }
+.scanline { width: 100%; height: 10px; background: rgba(0, 255, 65, 0.1); position: absolute; top: 0; left: 0; z-index: 10; pointer-events: none; animation: scan 4s linear infinite; }
+@keyframes scan { 0% { top: 0; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { top: 100%; opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div class="terminal-container">
+    <div class="scanline"></div>
+    <h1 class="glitch-header">PROJECT: NEKO</h1>
+    <div class="status-bar">
+        <span>TARGET: catfact.ninja/fact</span>
+        <span id="pingDisplay">PING: --ms</span>
+    </div>
+
+    <div class="main-display">
+        <div class="fact-output" id="factOutput">SYSTEM STANDBY...</div><span class="cursor" id="cursor"></span>
+        <div class="meta-data" id="metaData"></div>
+    </div>
+
+    <button class="btn-hack" id="btnHack">[ EXECUTE DECRYPTION ]</button>
+
+    <div class="history-panel">
+        <h3 class="history-title">>> DECRYPTED LOGS</h3>
+        <ul class="history-list" id="historyList"></ul>
+    </div>
+</div>
+
+<script>
+const btnHack = document.getElementById('btnHack');
+const factOutput = document.getElementById('factOutput');
+const cursor = document.getElementById('cursor');
+const metaData = document.getElementById('metaData');
+const historyList = document.getElementById('historyList');
+const pingDisplay = document.getElementById('pingDisplay');
+
+let isTyping = false;
+let factHistory = [];
+
+async function decryptFact() {
+    if (isTyping) return;
+    
+    btnHack.disabled = true;
+    btnHack.textContent = '[ ESTABLISHING CONNECTION... ]';
+    factOutput.textContent = '';
+    metaData.textContent = '';
+    
+    const startTime = Date.now();
+
+    try {
+        const response = await fetch('https://catfact.ninja/fact');
+        const data = await response.json();
+        
+        const ping = Date.now() - startTime;
+        pingDisplay.textContent = `PING: ${ping}ms`;
+
+        btnHack.textContent = '[ DOWNLOADING DATA... ]';
+        
+        await typeWriterEffect(data.fact);
+        
+        metaData.textContent = `DATA_LENGTH: ${data.length} BYTES | STATUS: 200 OK`;
+        
+        saveToHistory(data.fact);
+
+    } catch (error) {
+        factOutput.textContent = 'ERROR: CONNECTION TERMINATED BY HOST.';
+        metaData.textContent = 'ERR_CODE: 500';
+    } finally {
+        btnHack.disabled = false;
+        btnHack.textContent = '[ EXECUTE DECRYPTION ]';
+    }
+}
+
+function typeWriterEffect(text) {
+    return new Promise(resolve => {
+        isTyping = true;
+        let i = 0;
+        factOutput.textContent = '';
+        
+        const typingInterval = setInterval(() => {
+            if (i < text.length) {
+                factOutput.textContent += text.charAt(i);
+                i++;
+            } else {
+                clearInterval(typingInterval);
+                isTyping = false;
+                resolve();
+            }
+        }, 30); 
+    });
+}
+
+function saveToHistory(factText) {
+    factHistory.unshift(factText);
+    
+    if (factHistory.length > 10) {
+        factHistory.pop();
+    }
+    
+    renderHistory();
+}
+
+function renderHistory() {
+    historyList.innerHTML = '';
+    factHistory.forEach((fact, index) => {
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        const timestamp = new Date().toLocaleTimeString('it-IT');
+        li.textContent = `[${timestamp}] ${fact}`;
+        historyList.appendChild(li);
+    });
+}
+
+btnHack.addEventListener('click', decryptFact);
+</script>
+
+</body>
+</html>
